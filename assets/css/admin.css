@@ -1,0 +1,67 @@
+.bulk-alt-text-editor-page .column-thumbnail {
+	width: 90px;
+}
+
+.bulk-alt-text-editor-page .column-filename {
+	width: 24%;
+}
+
+.bulk-alt-text-editor-page .column-usage {
+	width: 110px;
+}
+
+.bulk-alt-text-editor-thumbnail {
+	display: block;
+	width: 64px;
+	height: 64px;
+	object-fit: cover;
+}
+
+.bulk-alt-text-editor-counter {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.bulk-alt-text-editor-notice {
+	margin: 12px 0 18px;
+}
+
+.bulk-alt-text-editor-field {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.bulk-alt-text-editor-field .bulk-alt-text-editor-input {
+	flex: 1 1 280px;
+	max-width: 100%;
+}
+
+.bulk-alt-text-editor-status {
+	flex-basis: 100%;
+	min-height: 20px;
+}
+
+.bulk-alt-text-editor-status-success {
+	color: #008a20;
+}
+
+.bulk-alt-text-editor-status-error {
+	color: #b32d2e;
+}
+
+@media screen and (max-width: 782px) {
+	.bulk-alt-text-editor-page .column-thumbnail {
+		width: auto;
+	}
+
+	.bulk-alt-text-editor-thumbnail {
+		width: 48px;
+		height: 48px;
+	}
+
+	.bulk-alt-text-editor-field {
+		align-items: stretch;
+	}
+}
