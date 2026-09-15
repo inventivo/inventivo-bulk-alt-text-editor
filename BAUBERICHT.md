@@ -1,4 +1,4 @@
-# Baubericht: Bulk Alt Text Editor 1.0.1
+# Baubericht: inventivo Bulk Alt Text Editor 1.0.1
 
 ## Ergebnis
 
