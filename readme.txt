@@ -4,7 +4,7 @@ Tags: alt text, accessibility, media library, images, metadata
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,7 +42,7 @@ No. It does not read or write image file contents. Saving an alt text change onl
 
 = Does it generate alt text automatically? =
 
-No. The free version provides manual editing only. It does not derive text from filenames and does not use AI or external services.
+No. The plugin provides manual editing only. It does not derive text from filenames and does not use AI or external services.
 
 = Why is a saved alt text not visible on a page? =
 
@@ -52,7 +52,26 @@ The post content can contain its own `alt` attribute. That value overrides the M
 
 The plugin searches post content for the `wp-image-ID` class. Each result is cached for 12 hours and invalidated when a post containing that image is saved.
 
+== Developer hooks ==
+
+* `bulk_alt_text_editor_columns` filters the columns shown in the image list.
+* `bulk_alt_text_editor_column_content` filters the content of a custom column.
+* `bulk_alt_text_editor_views` filters the list of view links.
+* `bulk_alt_text_editor_query_args` filters the image query arguments while keeping the attachment and image constraints.
+* `bulk_alt_text_editor_bulk_actions` supplies optional bulk actions for selected images.
+* `bulk_alt_text_editor_row_actions` supplies optional actions beneath a filename.
+* `bulk_alt_text_editor_rest_sanitize_alt_text` filters a sanitized alt text before final text sanitization.
+* `bulk_alt_text_editor_loaded` runs after the plugin instance has registered its hooks.
+* `bulk_alt_text_editor_before_table` runs immediately before the image table is displayed.
+* `bulk_alt_text_editor_after_table` runs immediately after the image table is displayed.
+* `bulk_alt_text_editor_alt_text_updated` runs after an alt text has been saved successfully.
+* `bulk_alt_text_editor_handle_bulk_action` receives a validated bulk action and editable image attachment IDs.
+
 == Changelog ==
+
+= 1.1.0 =
+
+* Developer: added filters and actions so extensions can add columns, views, row actions and bulk actions. No change for existing users.
 
 = 1.0.1 =
 

@@ -1,4 +1,42 @@
-# Baubericht: inventivo Bulk Alt Text Editor 1.0.1
+# Baubericht: inventivo Bulk Alt Text Editor
+
+## 1.1.0: Andockpunkte für Erweiterungen
+
+Der Stand 1.1.0 ergänzt ausschließlich die verlangten Erweiterungspunkte. Die Aufgabenstellung spricht von elf Hooks, nennt jedoch zwölf verschiedene Namen: sieben Filter und fünf Aktionen. Alle zwölf sind umgesetzt. Plugin-Kopf, Versionskonstante und Stable tag stehen auf 1.1.0; `Tested up to` bleibt 7.1. Der JavaScript-Erfolgspfad sendet zusätzlich `bulkAltTextEditor:saved` mit `attachmentId` und `altText`. Die Übersetzungsvorlage blieb unverändert, da keine neue übersetzbare PHP-Zeichenkette hinzugekommen ist.
+
+| Hook | Fundstelle |
+|---|---|
+| `bulk_alt_text_editor_columns` | `includes/class-alt-text-list-table.php:81` |
+| `bulk_alt_text_editor_column_content` | `includes/class-alt-text-list-table.php:406` |
+| `bulk_alt_text_editor_views` | `includes/class-alt-text-list-table.php:432` |
+| `bulk_alt_text_editor_query_args` | `includes/class-alt-text-list-table.php:188` |
+| `bulk_alt_text_editor_bulk_actions` | `includes/class-alt-text-list-table.php:100` |
+| `bulk_alt_text_editor_row_actions` | `includes/class-alt-text-list-table.php:325` |
+| `bulk_alt_text_editor_rest_sanitize_alt_text` | `includes/class-alt-text-rest.php:62` |
+| `bulk_alt_text_editor_loaded` | `includes/class-bulk-alt-text-editor.php:97` |
+| `bulk_alt_text_editor_before_table` | `includes/class-bulk-alt-text-editor.php:215` |
+| `bulk_alt_text_editor_after_table` | `includes/class-bulk-alt-text-editor.php:217` |
+| `bulk_alt_text_editor_alt_text_updated` | `includes/class-alt-text-rest.php:152` |
+| `bulk_alt_text_editor_handle_bulk_action` | `includes/class-bulk-alt-text-editor.php:263` |
+
+### Standardpfad ohne Erweiterung
+
+| Geänderte Methode | Nachweis des unveränderten Verhaltens ohne Callback |
+|---|---|
+| Konstruktor der Hauptklasse | Die neue Aktion hat ohne Callback keine Wirkung; alle bestehenden Registrierungen bleiben in derselben Reihenfolge. |
+| `get_columns()` und `get_bulk_actions()` | Der Spaltenfilter gibt das ursprüngliche Array zurück. Der neue Massenaktionsfilter liefert standardmäßig ein leeres Array. Deshalb wird keine `cb`-Spalte angelegt und WordPress rendert kein Massenaktions-Menü. |
+| `column_cb()` | Ohne Massenaktionen wird diese Methode mangels `cb`-Spalte nicht aufgerufen; auch ein direkter Aufruf liefert leer zurück. |
+| `prepare_items()` | Der Query-Filter gibt dasselbe Argument-Array zurück; `post_type` und `post_mime_type` werden anschließend auf ihre bestehenden Werte gesetzt. Die Abfrage bleibt damit gleich. |
+| `column_filename()` | Der bestehende Dateiname beziehungsweise Link bleibt bytegleich. Das leere Standard-Aktionsarray ruft `row_actions()` nicht auf und erzeugt kein leeres Aktions-Markup. |
+| `column_default()` | Der Standardinhalt ist weiterhin die leere Zeichenkette; `wp_kses_post( '' )` bleibt leer. |
+| `get_views()` | Der Filter erhält die bisherigen Ansichten. Ohne angemeldeten Callback gibt die Methode das ursprüngliche Array unverändert zurück; bei Erweiterung werden die Werte mit `wp_kses_post()` bereinigt. |
+| `sanitize_alt_text()` | Der Filter erhält den bisher bereinigten Wert. Ohne Callback wird genau dieser Wert zurückgegeben; bei Callback wird dessen Ergebnis erneut mit `sanitize_text_field()` bereinigt. |
+| `update_alt_text()` | Der alte Wert wird wie bisher vor dem Schreiben gelesen. Die neue Aktion folgt nur dem bestehenden Erfolgszweig und ändert ohne Callback weder Daten noch Antwort. |
+| `render_admin_page()` und `handle_bulk_action()` | Ohne Massenaktionen kehrt die Verarbeitung sofort zurück, und es wird kein Nonce-Feld ergänzt. Die beiden Tabellenaktionen erzeugen ohne Callback keine Ausgabe. Formular und Tabelle bleiben unverändert. |
+
+Massenaktionen werden nur bei einem gültigen Nonce für `bulk-` plus Tabellenplural, `upload_files` und einem Schlüssel im gefilterten Aktionsarray weitergegeben. Die ID-Liste wird mit `absint` bereinigt, auf Bildanhänge und `edit_post` begrenzt und dedupliziert. Das Plugin schreibt dabei nichts. `tests/` und `BAUBERICHT.md` bleiben außerhalb der Auslieferung.
+
+Prüfung: `php -l` über sämtliche sieben PHP-Dateien ohne Fehler; `php tests/test-rest.php` und `php tests/test-usage-lookup.php` erfolgreich; `node --check assets/js/admin.js` und `git diff --check` ohne Befund. Laufzeittest am 05.11.2026 nachgeholt (WordPress 7.1, PHP 8.4, Testcontainer, OPcache nach jedem Austausch per apachectl graceful zurückgesetzt): ohne Callback ist das Seiten-HTML bis auf Leerraum identisch mit 1.0.1; mit einer Test-Erweiterung greifen alle Hooks; eine Massenaktion ohne gültige Nonce löst nichts aus; ungültige IDs werden verworfen. Nachbesserungen nach Messung und Gate: Sanitize-Filter lief beim Speichern doppelt (neue Methode strip_alt_text), Massenaktions-IDs werden beim Einlesen bereinigt, Labels der Massenaktionen escaped, query_args erzwingt zusätzlich post_status inherit und entfernt fields, doppeltes Nonce-Feld entfernt (Core gibt es in display_tablenav aus).
 
 ## Ergebnis
 

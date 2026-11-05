@@ -44,6 +44,9 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 	 */
 	private $search_term = '';
 
+	/** @var array<string, string>|null */
+	private $filtered_bulk_actions = null;
+
 	/**
 	 * Initialisiert die Tabelle.
 	 *
@@ -69,12 +72,57 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	public function get_columns() {
-		return array(
+		$columns = array(
 			'thumbnail' => __( 'Preview', 'inventivo-bulk-alt-text-editor' ),
 			'filename'  => __( 'Filename', 'inventivo-bulk-alt-text-editor' ),
 			'alt_text'  => __( 'Alt text', 'inventivo-bulk-alt-text-editor' ),
 			'usage'     => __( 'Usage', 'inventivo-bulk-alt-text-editor' ),
 		);
+		$filtered = apply_filters( 'bulk_alt_text_editor_columns', $columns );
+		$columns  = is_array( $filtered ) ? $filtered : $columns;
+
+		if ( $this->get_bulk_actions() ) {
+			$columns = array( 'cb' => '<input type="checkbox" />' ) + $columns;
+		} else {
+			unset( $columns['cb'] );
+		}
+
+		return $columns;
+	}
+
+	/**
+	 * Returns extension bulk actions, or an empty list by default.
+	 *
+	 * @return array<string, string>
+	 */
+	public function get_bulk_actions() {
+		if ( null === $this->filtered_bulk_actions ) {
+			$actions = apply_filters( 'bulk_alt_text_editor_bulk_actions', array() );
+			$this->filtered_bulk_actions = array();
+			if ( is_array( $actions ) ) {
+				foreach ( $actions as $key => $label ) {
+					if ( is_string( $key ) && is_string( $label ) ) {
+						$this->filtered_bulk_actions[ sanitize_key( $key ) ] = esc_html( $label ); // Core prints bulk action labels unescaped.
+					}
+				}
+			}
+		}
+
+		return $this->filtered_bulk_actions;
+	}
+
+	/**
+	 * Renders a checkbox only when bulk actions are available.
+	 *
+	 * @param WP_Post $item Attachment.
+	 * @return string
+	 */
+	public function column_cb( $item ) {
+		if ( ! $this->get_bulk_actions() || ! current_user_can( 'edit_post', $item->ID ) ) {
+			return '';
+		}
+
+		return sprintf( '<input type="checkbox" name="attachment_ids[]" value="%d" />', absint( $item->ID ) );
 	}
 
 	/**
@@ -136,6 +184,13 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 		if ( '' !== $this->search_term ) {
 			add_filter( 'posts_search', array( $this, 'filter_posts_search' ), 10, 2 );
 		}
+
+		$filtered_args = apply_filters( 'bulk_alt_text_editor_query_args', $args, $this->status_filter, $this->search_term );
+		$args = is_array( $filtered_args ) ? $filtered_args : $args;
+		$args['post_type']      = 'attachment';
+		$args['post_mime_type'] = 'image';
+		$args['post_status']    = 'inherit';
+		unset( $args['fields'] ); // The list table needs full WP_Post objects.
 
 		$query = new WP_Query( $args );
 
@@ -264,15 +319,21 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 		$filename      = '' !== $filename ? $filename : $item->post_title;
 		$edit_url      = get_edit_post_link( $item->ID, 'raw' );
 
-		if ( ! $edit_url ) {
-			return esc_html( $filename );
-		}
-
-		return sprintf(
+		$content = $edit_url ? sprintf(
 			'<a href="%1$s"><strong>%2$s</strong></a>',
 			esc_url( $edit_url ),
 			esc_html( $filename )
-		);
+		) : esc_html( $filename );
+		$actions = apply_filters( 'bulk_alt_text_editor_row_actions', array(), $item );
+
+		if ( is_array( $actions ) && $actions ) {
+			$actions = array_filter( $actions, 'is_string' );
+			if ( $actions ) {
+				$content .= $this->row_actions( array_map( 'wp_kses_post', $actions ) );
+			}
+		}
+
+		return $content;
 	}
 
 	/**
@@ -344,8 +405,8 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 	 * @return string
 	 */
 	public function column_default( $item, $column_name ) {
-		unset( $item, $column_name );
-		return '';
+		$content = apply_filters( 'bulk_alt_text_editor_column_content', '', $column_name, $item );
+		return wp_kses_post( is_string( $content ) ? $content : '' );
 	}
 
 	/**
@@ -370,7 +431,14 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 			$views[ $status ] = sprintf( '<a href="%1$s"%2$s>%3$s</a>', esc_url( $url ), $class, esc_html( $label ) );
 		}
 
-		return $views;
+		$filtered = apply_filters( 'bulk_alt_text_editor_views', $views );
+		if ( ! has_filter( 'bulk_alt_text_editor_views' ) ) {
+			return $views;
+		}
+
+		$views    = is_array( $filtered ) ? $filtered : $views;
+
+		return array_map( 'wp_kses_post', array_filter( $views, 'is_string' ) );
 	}
 
 	/**

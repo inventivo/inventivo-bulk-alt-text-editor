@@ -52,13 +52,29 @@ final class Bulk_Alt_Text_Editor_REST {
 	}
 
 	/**
+	 * Removes markup and surrounding whitespace. Idempotent, runs no filters.
+	 *
+	 * @param mixed $value Input value.
+	 * @return string
+	 */
+	private function strip_alt_text( $value ) {
+		return trim( wp_strip_all_tags( is_string( $value ) ? $value : '' ) );
+	}
+
+	/**
 	 * Entfernt Markup, ohne einzelne Zeichen zu kodieren.
 	 *
 	 * @param mixed $value Eingabewert.
 	 * @return string
 	 */
 	public function sanitize_alt_text( $value ) {
-		return trim( wp_strip_all_tags( is_string( $value ) ? $value : '' ) );
+		$alt_text = $this->strip_alt_text( $value );
+		$filtered = apply_filters( 'bulk_alt_text_editor_rest_sanitize_alt_text', $alt_text );
+		if ( ! has_filter( 'bulk_alt_text_editor_rest_sanitize_alt_text' ) ) {
+			return $alt_text;
+		}
+
+		return sanitize_text_field( is_string( $filtered ) ? $filtered : $alt_text );
 	}
 
 	/**
@@ -123,7 +139,7 @@ final class Bulk_Alt_Text_Editor_REST {
 			);
 		}
 
-		$alt_text    = $this->sanitize_alt_text( $request->get_param( 'alt_text' ) );
+		$alt_text    = $this->strip_alt_text( $request->get_param( 'alt_text' ) ); // Already passed sanitize_callback; strip again without re-running the extension filter.
 		$current_alt = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
 		$current_alt = is_string( $current_alt ) ? $current_alt : '';
 
@@ -143,6 +159,7 @@ final class Bulk_Alt_Text_Editor_REST {
 		}
 
 		Bulk_Alt_Text_Editor::invalidate_image_counts();
+		do_action( 'bulk_alt_text_editor_alt_text_updated', $attachment_id, $saved_alt, $current_alt );
 
 		return rest_ensure_response(
 			array(

@@ -72,6 +72,9 @@
 			input.setAttribute( 'data-saved-value', response.alt_text );
 			updateCounter( previousValue, response.alt_text );
 			setStatus( field, response.message || config.strings.saved, 'success' );
+			document.dispatchEvent( new CustomEvent( 'bulkAltTextEditor:saved', {
+				detail: { attachmentId: attachmentId, altText: response.alt_text }
+			} ) );
 		} ).catch( function ( error ) {
 			var message = error && error.message ? error.message : config.strings.error;
 			setStatus( field, message, 'error' );

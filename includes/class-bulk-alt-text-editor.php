@@ -93,6 +93,8 @@ final class Bulk_Alt_Text_Editor {
 		add_action( 'save_post', array( __CLASS__, 'invalidate_image_counts' ) );
 		add_action( 'add_attachment', array( __CLASS__, 'invalidate_image_counts' ) );
 		add_action( 'delete_attachment', array( __CLASS__, 'invalidate_image_counts' ) );
+		self::$instance = $this;
+		do_action( 'bulk_alt_text_editor_loaded', $this );
 	}
 
 	/**
@@ -176,6 +178,7 @@ final class Bulk_Alt_Text_Editor {
 		require_once dirname( BULK_ALT_TEXT_EDITOR_FILE ) . '/includes/class-alt-text-list-table.php';
 
 		$table  = new Bulk_Alt_Text_Editor_List_Table( $this->usage_lookup, $this->options );
+		$this->handle_bulk_action( $table );
 		$counts = $table->get_image_counts();
 		$table->prepare_items();
 		?>
@@ -206,10 +209,55 @@ final class Bulk_Alt_Text_Editor {
 				<?php endif; ?>
 				<?php $table->views(); ?>
 				<?php $table->search_box( __( 'Search images', 'inventivo-bulk-alt-text-editor' ), 'bulk-alt-text-editor-search' ); ?>
+				<?php do_action( 'bulk_alt_text_editor_before_table', $table ); ?>
 				<?php $table->display(); ?>
+				<?php do_action( 'bulk_alt_text_editor_after_table', $table ); ?>
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Passes an authorized selection to an extension without modifying data.
+	 *
+	 * @param Bulk_Alt_Text_Editor_List_Table $table List table.
+	 * @return void
+	 */
+	private function handle_bulk_action( $table ) {
+		$actions = $table->get_bulk_actions();
+		if ( ! $actions ) {
+			return;
+		}
+
+		$action = $table->current_action();
+		if ( ! is_string( $action ) || ! array_key_exists( $action, $actions ) || ! current_user_can( 'upload_files' ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified below before dispatch.
+		$nonce = isset( $_REQUEST['_wpnonce'] ) && is_string( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'bulk-bulk-alt-text-editor-images' ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce and capability were verified above.
+		$submitted_ids = isset( $_REQUEST['attachment_ids'] ) && is_array( $_REQUEST['attachment_ids'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['attachment_ids'] ) ) : array();
+		$attachment_ids = array();
+		foreach ( $submitted_ids as $submitted_id ) {
+			if ( ! is_scalar( $submitted_id ) ) {
+				continue;
+			}
+
+			$id   = absint( $submitted_id );
+			$post = get_post( $id );
+			if ( ! $post || 'attachment' !== $post->post_type || ! is_string( $post->post_mime_type ) || 0 !== strpos( $post->post_mime_type, 'image/' ) || ! current_user_can( 'edit_post', $id ) ) {
+				continue;
+			}
+
+			$attachment_ids[ $id ] = $id;
+		}
+
+		do_action( 'bulk_alt_text_editor_handle_bulk_action', $action, array_values( $attachment_ids ) );
 	}
 
 	/**

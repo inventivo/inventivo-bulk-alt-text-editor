@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) && 'cli' === PHP_SAPI ) {
 defined( 'ABSPATH' ) || exit;
 
 $stored_alt = '';
+$filters = array();
+$updated_events = array();
 $attachment = (object) array(
 	'ID'             => 10,
 	'post_type'      => 'attachment',
@@ -28,6 +30,25 @@ function wp_slash( $value ) {
 
 function wp_unslash( $value ) {
 	return stripslashes( $value );
+}
+
+function apply_filters( $hook, $value ) {
+	global $filters;
+	return isset( $filters[ $hook ] ) ? $filters[ $hook ]( $value ) : $value;
+}
+
+function has_filter( $hook ) {
+	global $filters;
+	return isset( $filters[ $hook ] );
+}
+
+function sanitize_text_field( $value ) {
+	return strip_tags( $value );
+}
+
+function do_action( $hook, ...$args ) {
+	global $updated_events;
+	$updated_events[] = array( $hook, $args );
 }
 
 function get_post( $post_id ) {
@@ -113,6 +134,16 @@ foreach ( $cases as $input => $expected ) {
 	assert_same( $expected, $stored_alt, 'Stored value for ' . $input );
 	assert_same( $expected, $response['alt_text'], 'Response value for ' . $input );
 }
+
+assert_same( array( 'bulk_alt_text_editor_alt_text_updated', array( 10, 'Sauber', '' ) ), $updated_events[4], 'Successful update event' );
+$filters['bulk_alt_text_editor_rest_sanitize_alt_text'] = function ( $value ) {
+	return '<b>' . $value . '</b>';
+};
+assert_same( 'Text', $controller->sanitize_alt_text( 'Text' ), 'Filtered alt text sanitized again' );
+$filters['bulk_alt_text_editor_rest_sanitize_alt_text'] = function () {
+	return array( 'invalid' );
+};
+assert_same( 'Text', $controller->sanitize_alt_text( 'Text' ), 'Invalid filter result falls back' );
 
 $attachment->post_mime_type = 'application/pdf';
 $response = $controller->update_alt_text( new Mock_Request( array( 'id' => 10, 'alt_text' => 'PDF' ) ) );
