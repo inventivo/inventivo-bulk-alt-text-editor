@@ -78,6 +78,11 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 			'alt_text'  => __( 'Alt text', 'inventivo-bulk-alt-text-editor' ),
 			'usage'     => __( 'Usage', 'inventivo-bulk-alt-text-editor' ),
 		);
+
+		if ( ! $this->can_view_usage() ) {
+			unset( $columns['usage'] );
+		}
+
 		$filtered = apply_filters( 'bulk_alt_text_editor_columns', $columns );
 		$columns  = is_array( $filtered ) ? $filtered : $columns;
 
@@ -88,6 +93,15 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 		}
 
 		return $columns;
+	}
+
+	/**
+	 * Der Zähler umfasst auch fremde Entwürfe und private Beiträge.
+	 *
+	 * @return bool
+	 */
+	private function can_view_usage() {
+		return current_user_can( 'edit_others_posts' );
 	}
 
 	/**
@@ -199,7 +213,11 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 		}
 
 		$this->items = $query->posts;
-		$this->usage_lookup->preload_usage_counts( wp_list_pluck( $this->items, 'ID' ) );
+
+		if ( $this->can_view_usage() ) {
+			$this->usage_lookup->preload_usage_counts( wp_list_pluck( $this->items, 'ID' ) );
+		}
+
 		$this->_column_headers = array( $this->get_columns(), array(), array() );
 
 		$this->set_pagination_args(
@@ -380,12 +398,25 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 	}
 
 	/**
+	 * Gibt den aktiven Suchbegriff zurück.
+	 *
+	 * @return string
+	 */
+	public function get_search_term() {
+		return $this->search_term;
+	}
+
+	/**
 	 * Rendert den gecachten Verwendungszähler.
 	 *
 	 * @param WP_Post $item Anhang.
 	 * @return string
 	 */
 	public function column_usage( $item ) {
+		if ( ! $this->can_view_usage() ) {
+			return '';
+		}
+
 		$count = $this->usage_lookup->get_usage_count( $item->ID );
 
 		return esc_html(
@@ -426,7 +457,7 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 
 		foreach ( $filters as $status => $label ) {
 			$url             = 'all' === $status ? $base_url : add_query_arg( 'alt_status', $status, $base_url );
-			$url             = '' !== $this->search_term ? add_query_arg( 's', $this->search_term, $url ) : $url;
+			$url             = '' !== $this->search_term ? add_query_arg( 's', rawurlencode( $this->search_term ), $url ) : $url;
 			$class           = $this->get_requested_status() === $status ? ' class="current" aria-current="page"' : '';
 			$views[ $status ] = sprintf( '<a href="%1$s"%2$s>%3$s</a>', esc_url( $url ), $class, esc_html( $label ) );
 		}
@@ -469,6 +500,6 @@ final class Bulk_Alt_Text_Editor_List_Table extends WP_List_Table {
 	 */
 	private function get_requested_search() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only search term for the list view, sanitized here and never written.
-		return isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		return isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 	}
 }

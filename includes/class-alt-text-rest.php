@@ -44,6 +44,7 @@ final class Bulk_Alt_Text_Editor_REST {
 					'alt_text' => array(
 						'required'          => true,
 						'type'              => 'string',
+						'validate_callback' => 'rest_validate_request_arg',
 						'sanitize_callback' => array( $this, 'sanitize_alt_text' ),
 					),
 				),

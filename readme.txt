@@ -4,7 +4,7 @@ Tags: alt text, accessibility, media library, images, metadata
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,7 +19,7 @@ The list includes:
 * A thumbnail preview.
 * The filename linked to the attachment edit screen.
 * An editable alt text field with row-specific save feedback.
-* A cached count of posts that contain the `wp-image-ID` class.
+* A cached count of posts that contain the `wp-image-ID` class, for users who may edit posts of others.
 * Filters for all images, images without alt text, and images with alt text.
 * Search by filename or attachment title.
 * A summary showing how many images have no alt text.
@@ -68,6 +68,14 @@ The plugin searches post content for the `wp-image-ID` class. Each result is cac
 * `bulk_alt_text_editor_handle_bulk_action` receives a validated bulk action and editable image attachment IDs.
 
 == Changelog ==
+
+= 1.1.1 =
+
+* A search started on a later page of the list now shows its first page of results.
+* Search terms with special characters such as & or # are kept when switching between the views.
+* The REST endpoint rejects alt text that is not a string instead of saving an empty text.
+* The usage column is only shown to users who may edit posts of others, because it also counts their drafts.
+* Developer: the search has its own form now. Fields added with bulk_alt_text_editor_before_table or bulk_alt_text_editor_after_table are no longer submitted with a new search.
 
 = 1.1.0 =
 

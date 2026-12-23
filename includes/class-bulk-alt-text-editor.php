@@ -177,6 +177,12 @@ final class Bulk_Alt_Text_Editor {
 
 		require_once dirname( BULK_ALT_TEXT_EDITOR_FILE ) . '/includes/class-alt-text-list-table.php';
 
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only search term, core prints it and expects a string.
+		if ( isset( $_REQUEST['s'] ) && ! is_string( $_REQUEST['s'] ) ) {
+			unset( $_REQUEST['s'] );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
 		$table  = new Bulk_Alt_Text_Editor_List_Table( $this->usage_lookup, $this->options );
 		$this->handle_bulk_action( $table );
 		$counts = $table->get_image_counts();
@@ -209,6 +215,19 @@ final class Bulk_Alt_Text_Editor {
 				<?php endif; ?>
 				<?php $table->views(); ?>
 				<?php $table->search_box( __( 'Search images', 'inventivo-bulk-alt-text-editor' ), 'bulk-alt-text-editor-search' ); ?>
+			</form>
+
+			<?php // Own form, so that a new search does not submit the page number of the old list. ?>
+			<form method="get" class="bulk-alt-text-editor-form">
+				<?php // Without a submit button, the enter key would not work in the page number field. ?>
+				<button type="submit" hidden></button>
+				<input type="hidden" name="page" value="bulk-alt-text-editor-alt-text" />
+				<?php if ( 'all' !== $table->get_status_filter() ) : ?>
+					<input type="hidden" name="alt_status" value="<?php echo esc_attr( $table->get_status_filter() ); ?>" />
+				<?php endif; ?>
+				<?php if ( '' !== $table->get_search_term() ) : ?>
+					<input type="hidden" name="s" value="<?php echo esc_attr( $table->get_search_term() ); ?>" />
+				<?php endif; ?>
 				<?php do_action( 'bulk_alt_text_editor_before_table', $table ); ?>
 				<?php $table->display(); ?>
 				<?php do_action( 'bulk_alt_text_editor_after_table', $table ); ?>
